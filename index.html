@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nuestro Rincón — App de Citas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Sacramento&family=Lora:ital,wght@0,400;1,400&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+
+  <style>
+    /* ========== VARIABLES ========== */
+    :root {
+      --cream:      #f5efe0;
+      --cream-dark: #e8dfc8;
+      --sepia:      #8b6346;
+      --ink:        #2c1a0e;
+      --rose:       #c0485a;
+      --rose-light: #e8a0aa;
+      --gold:       #c9a84c;
+      --gold-light: #f0d080;
+      --shadow:     rgba(44,26,14,.25);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Lora', serif;
+      background: var(--cream);
+      color: var(--ink);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Texture de papel */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0;
+      background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.65' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23n)' opacity='.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+    }
+
+    /* ========== LAYOUT ========== */
+    .app { position: relative; z-index: 1; max-width: 820px; margin: 0 auto; padding: 2rem 1rem 4rem; }
+
+    /* ========== HEADER ========== */
+    header {
+      text-align: center;
+      padding: 3rem 2rem 2rem;
+      position: relative;
+    }
+    header::after {
+      content: '';
+      display: block;
+      width: 200px; height: 2px;
+      margin: 1.5rem auto 0;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    }
+    .header-ornament {
+      font-size: 2rem;
+      color: var(--rose);
+      letter-spacing: .5rem;
+      margin-bottom: .5rem;
+      display: block;
+    }
+    header h1 {
+      font-family: 'Sacramento', cursive;
+      font-size: clamp(2.8rem, 8vw, 5rem);
+      color: var(--ink);
+      line-height: 1;
+      font-weight: 400;
+    }
+    header p {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      color: var(--sepia);
+      font-size: 1.05rem;
+      margin-top: .75rem;
+      letter-spacing: .05em;
+    }
+
+    /* ========== TABS ========== */
+    .tabs {
+      display: flex; gap: .5rem;
+      justify-content: center;
+      margin: 2rem 0 1.5rem;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1rem;
+      letter-spacing: .08em;
+      padding: .6rem 1.4rem;
+      border: 1.5px solid var(--sepia);
+      background: transparent;
+      color: var(--sepia);
+      cursor: pointer;
+      border-radius: 2px;
+      transition: all .3s;
+      text-transform: uppercase;
+    }
+    .tab-btn:hover { background: var(--sepia); color: var(--cream); }
+    .tab-btn.active { background: var(--ink); color: var(--gold-light); border-color: var(--ink); }
+
+    /* ========== SECTIONS ========== */
+    .section { display: none; animation: fadeIn .5s ease; }
+    .section.active { display: block; }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+
+    /* ========== CARD / PAPER ========== */
+    .card {
+      background: var(--cream-dark);
+      border: 1px solid rgba(139,99,70,.3);
+      border-radius: 4px;
+      padding: 2.5rem 3rem;
+      box-shadow: 0 4px 24px var(--shadow), inset 0 0 60px rgba(255,255,240,.4);
+      position: relative;
+      margin-bottom: 1.5rem;
+    }
+    .card::before {
+      content: '';
+      position: absolute; top: 12px; left: 12px; right: 12px; bottom: 12px;
+      border: 1px solid rgba(139,99,70,.15);
+      border-radius: 2px;
+      pointer-events: none;
+    }
+    .card-title {
+      font-family: 'Sacramento', cursive;
+      font-size: 2.4rem;
+      color: var(--rose);
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+
+    /* ========== FORMULARIO DE INVITACIÓN ========== */
+    .form-group { margin-bottom: 1.4rem; }
+    label {
+      display: block;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: .85rem;
+      text-transform: uppercase;
+      letter-spacing: .12em;
+      color: var(--sepia);
+      margin-bottom: .5rem;
+    }
+    input, textarea, select {
+      width: 100%;
+      padding: .75rem 1rem;
+      border: 1px solid rgba(139,99,70,.4);
+      background: rgba(245,239,224,.7);
+      color: var(--ink);
+      font-family: 'Lora', serif;
+      font-size: 1rem;
+      border-radius: 2px;
+      outline: none;
+      transition: border-color .3s;
+    }
+    input:focus, textarea:focus, select:focus { border-color: var(--rose); }
+    textarea { resize: vertical; min-height: 100px; }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    @media (max-width: 560px) { .form-row { grid-template-columns: 1fr; } .card { padding: 1.8rem 1.4rem; } }
+
+    /* ========== BOTONES ========== */
+    .btn {
+      display: inline-block;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.1rem;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      padding: .85rem 2.5rem;
+      border: none; cursor: pointer;
+      border-radius: 2px;
+      transition: all .3s;
+      position: relative; overflow: hidden;
+    }
+    .btn-primary {
+      background: var(--ink);
+      color: var(--gold-light);
+    }
+    .btn-primary:hover { background: var(--rose); transform: translateY(-1px); box-shadow: 0 6px 20px var(--shadow); }
+    .btn-secondary {
+      background: transparent;
+      color: var(--sepia);
+      border: 1.5px solid var(--sepia);
+    }
+    .btn-secondary:hover { background: var(--sepia); color: var(--cream); }
+    .btn-full { width: 100%; text-align: center; margin-top: .5rem; }
+    .btn:disabled { opacity: .55; cursor: not-allowed; transform: none !important; }
+
+    /* ========== PREVIEW CARTA ========== */
+    .letter-preview {
+      background: #fdf8ee;
+      border: 1px solid rgba(139,99,70,.25);
+      border-radius: 4px;
+      padding: 2.5rem;
+      position: relative;
+      box-shadow: 0 2px 12px var(--shadow);
+    }
+    .letter-preview::after {
+      content: '💌';
+      position: absolute; top: -18px; left: 50%; transform: translateX(-50%);
+      font-size: 2rem;
+    }
+    .letter-preview h3 {
+      font-family: 'Sacramento', cursive;
+      font-size: 2rem;
+      color: var(--rose);
+      margin-bottom: 1rem;
+    }
+    .letter-preview p {
+      font-style: italic;
+      line-height: 1.8;
+      color: var(--ink);
+      margin-bottom: .8rem;
+    }
+    .letter-preview .letter-footer {
+      margin-top: 1.5rem;
+      font-family: 'Sacramento', cursive;
+      font-size: 1.4rem;
+      color: var(--sepia);
+      text-align: right;
+    }
+    .letter-stamp {
+      position: absolute; top: 1rem; right: 1rem;
+      width: 60px; height: 75px;
+      border: 2px solid var(--rose);
+      border-radius: 3px;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      font-size: 1.6rem;
+      color: var(--rose);
+      font-family: 'Cormorant Garamond', serif;
+      font-size: .6rem;
+      text-align: center;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      padding: .3rem;
+    }
+    .letter-stamp span { font-size: 1.6rem; line-height: 1; margin-bottom: .2rem; }
+
+    /* ========== NOTIFICACIONES ========== */
+    .toast {
+      position: fixed; bottom: 2rem; right: 2rem; z-index: 999;
+      background: var(--ink); color: var(--gold-light);
+      padding: 1rem 2rem;
+      border-radius: 4px;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.1rem;
+      box-shadow: 0 8px 32px var(--shadow);
+      transform: translateY(100px); opacity: 0;
+      transition: all .4s cubic-bezier(.34,1.56,.64,1);
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+
+    /* ========== CONFIG EMAILJS ========== */
+    .config-hint {
+      background: rgba(201,168,76,.15);
+      border-left: 3px solid var(--gold);
+      padding: 1rem 1.2rem;
+      border-radius: 0 4px 4px 0;
+      margin-bottom: 1.5rem;
+      font-size: .92rem;
+      color: var(--sepia);
+      line-height: 1.6;
+    }
+    .config-hint code {
+      background: rgba(44,26,14,.1);
+      padding: .1rem .4rem;
+      border-radius: 3px;
+      font-family: monospace;
+      font-size: .85rem;
+    }
+
+    /* ========== JUEGOS ========== */
+    .games-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1.2rem; margin-bottom: 2rem;
+    }
+    .game-card {
+      background: var(--cream-dark);
+      border: 1.5px solid rgba(139,99,70,.3);
+      border-radius: 4px;
+      padding: 1.8rem 1.4rem;
+      text-align: center; cursor: pointer;
+      transition: all .3s;
+      box-shadow: 0 2px 10px var(--shadow);
+    }
+    .game-card:hover { transform: translateY(-4px); border-color: var(--rose); box-shadow: 0 8px 24px var(--shadow); }
+    .game-card .game-icon { font-size: 2.4rem; margin-bottom: .8rem; display: block; }
+    .game-card h3 { font-family: 'Cormorant Garamond', serif; font-size: 1.25rem; color: var(--ink); margin-bottom: .4rem; }
+    .game-card p { font-size: .88rem; color: var(--sepia); font-style: italic; }
+
+    /* Modal juego */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 500;
+      background: rgba(44,26,14,.7);
+      display: none; align-items: center; justify-content: center;
+      padding: 1rem;
+      backdrop-filter: blur(4px);
+    }
+    .modal-overlay.open { display: flex; animation: fadeIn .3s ease; }
+    .modal {
+      background: var(--cream);
+      border: 1px solid rgba(139,99,70,.4);
+      border-radius: 6px;
+      padding: 2.5rem;
+      max-width: 560px; width: 100%;
+      position: relative;
+      box-shadow: 0 20px 60px rgba(44,26,14,.5);
+      max-height: 90vh; overflow-y: auto;
+    }
+    .modal-close {
+      position: absolute; top: 1rem; right: 1.2rem;
+      background: none; border: none; font-size: 1.6rem;
+      cursor: pointer; color: var(--sepia); line-height: 1;
+    }
+    .modal-close:hover { color: var(--rose); }
+    .modal h2 { font-family: 'Sacramento', cursive; font-size: 2.2rem; color: var(--rose); margin-bottom: 1.5rem; text-align: center; }
+
+    /* VERDAD O RETO */
+    .vr-type-selector { display: flex; gap: .8rem; margin-bottom: 1.5rem; }
+    .vr-btn {
+      flex: 1; padding: .7rem; border: 2px solid;
+      border-radius: 4px; font-family: 'Cormorant Garamond', serif;
+      font-size: 1.1rem; cursor: pointer; transition: all .3s;
+    }
+    .vr-btn.verdad { border-color: var(--sepia); color: var(--sepia); background: transparent; }
+    .vr-btn.reto   { border-color: var(--rose);  color: var(--rose);  background: transparent; }
+    .vr-btn.verdad:hover, .vr-btn.verdad.sel { background: var(--sepia); color: var(--cream); }
+    .vr-btn.reto:hover,   .vr-btn.reto.sel   { background: var(--rose);  color: var(--cream); }
+    .card-display {
+      background: #fdf8ee;
+      border: 1px solid rgba(139,99,70,.3);
+      border-radius: 4px; padding: 2rem;
+      text-align: center; min-height: 120px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .card-display p {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.3rem; font-style: italic;
+      color: var(--ink); line-height: 1.6;
+    }
+
+    /* RULETA */
+    .wheel-container { text-align: center; margin: 1rem 0; }
+    canvas#rouletteCanvas { max-width: 260px; cursor: pointer; }
+    .spin-result {
+      margin-top: 1rem; padding: 1rem 1.5rem;
+      background: rgba(192,72,90,.1); border-radius: 4px;
+      font-family: 'Cormorant Garamond', serif; font-size: 1.2rem;
+      color: var(--rose); font-style: italic; min-height: 50px;
+      text-align: center;
+    }
+
+    /* MEMORIA */
+    .memory-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem;
+      max-width: 340px; margin: 0 auto;
+    }
+    .mem-card {
+      aspect-ratio: 1; border-radius: 4px;
+      border: 2px solid var(--sepia);
+      background: var(--ink);
+      cursor: pointer; font-size: 1.6rem;
+      display: flex; align-items: center; justify-content: center;
+      transition: all .3s; user-select: none;
+      color: transparent;
+    }
+    .mem-card.flipped, .mem-card.matched {
+      background: var(--cream-dark); color: var(--ink); transform: rotateY(180deg);
+    }
+    .mem-card.matched { border-color: var(--gold); opacity: .7; }
+    .memory-stats { text-align: center; margin-bottom: 1rem; font-family: 'Cormorant Garamond', serif; font-size: 1.1rem; color: var(--sepia); }
+
+    /* GENERADOR DE PLANES */
+    .plan-result {
+      text-align: center; padding: 2rem;
+      font-family: 'Sacramento', cursive; font-size: 2rem;
+      color: var(--rose); min-height: 80px; line-height: 1.4;
+    }
+    .plan-categories {
+      display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; justify-content: center;
+    }
+    .plan-cat {
+      padding: .4rem 1rem;
+      border: 1.5px solid var(--sepia);
+      border-radius: 20px; cursor: pointer;
+      font-family: 'Cormorant Garamond', serif; font-size: .95rem;
+      color: var(--sepia); transition: all .2s;
+    }
+    .plan-cat:hover, .plan-cat.sel { background: var(--sepia); color: var(--cream); }
+
+    /* ========== NOSOTROS ========== */
+    .couple-profile {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;
+    }
+    @media(max-width:500px){ .couple-profile{grid-template-columns:1fr;} }
+    .profile-card {
+      background: #fdf8ee;
+      border: 1px dashed rgba(139,99,70,.4);
+      border-radius: 4px; padding: 1.5rem;
+      text-align: center;
+    }
+    .profile-avatar {
+      width: 80px; height: 80px; border-radius: 50%;
+      border: 3px solid var(--rose);
+      background: var(--cream-dark);
+      margin: 0 auto 1rem;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2.4rem;
+    }
+    .profile-name { font-family: 'Sacramento', cursive; font-size: 1.8rem; color: var(--ink); }
+    .profile-role { font-size: .85rem; color: var(--sepia); font-style: italic; margin-top: .2rem; }
+    .love-meter { margin-top: 2rem; text-align: center; }
+    .love-meter h3 { font-family: 'Cormorant Garamond', serif; font-size: 1.1rem; color: var(--sepia); margin-bottom: .8rem; text-transform: uppercase; letter-spacing: .1em; }
+    .hearts-row { font-size: 1.6rem; letter-spacing: .2rem; }
+
+    /* ========== DIVIDER ========== */
+    .ornament-divider {
+      text-align: center; margin: 2rem 0; color: var(--gold);
+      font-size: 1.4rem; letter-spacing: .6rem;
+    }
+
+    /* ========== SECCIÓN HISTORIAL ========== */
+    .history-item {
+      border-left: 2px solid var(--rose-light);
+      padding: .8rem 1.2rem; margin-bottom: 1rem;
+      background: rgba(245,239,224,.5); border-radius: 0 4px 4px 0;
+    }
+    .history-item .hi-title { font-family: 'Cormorant Garamond', serif; font-size: 1.05rem; font-weight: 600; color: var(--ink); }
+    .history-item .hi-date  { font-size: .82rem; color: var(--sepia); font-style: italic; margin-top: .2rem; }
+    .history-empty { text-align: center; color: var(--sepia); font-style: italic; padding: 2rem; }
+
+    /* scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--cream); }
+    ::-webkit-scrollbar-thumb { background: var(--sepia); border-radius: 3px; }
+  </style>
+</head>
+
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <header>
+    <span class="header-ornament">✦ ♡ ✦</span>
+    <h1>Nuestro Rincón</h1>
+    <p>Elian &amp; Yhoselin &mdash; solo para los dos</p>
+  </header>
+
+  <!-- TABS -->
+  <nav class="tabs">
+    <button class="tab-btn active" onclick="switchTab('invitar')">💌 Invitar</button>
+    <button class="tab-btn" onclick="switchTab('juegos')">🎲 Juegos</button>
+    <button class="tab-btn" onclick="switchTab('nosotros')">👫 Nosotros</button>
+    <button class="tab-btn" onclick="switchTab('historial')">📖 Historial</button>
+    <button class="tab-btn" onclick="switchTab('config')">⚙️ Config</button>
+  </nav>
+
+  <!-- ===== SECCIÓN: INVITAR ===== -->
+  <section id="tab-invitar" class="section active">
+
+    <div class="card">
+      <p class="card-title">Proponer una Cita</p>
+
+      <div class="form-group">
+        <label>¿Quién invita?</label>
+        <select id="senderSelect" onchange="updateNames()">
+          <option value="Elian">Elian</option>
+          <option value="Yhoselin">Yhoselin</option>
+        </select>
+      </div>
+
+      <!-- campos ocultos que se llenan automáticamente -->
+      <input type="hidden" id="senderName" value="Elian" />
+      <input type="hidden" id="receiverName" value="Yhoselin" />
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Fecha</label>
+          <input type="date" id="dateInput" />
+        </div>
+        <div class="form-group">
+          <label>Hora</label>
+          <input type="time" id="timeInput" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>¿Qué van a hacer?</label>
+        <input type="text" id="placeInput" placeholder="Cena en casa, paseo, película…" />
+      </div>
+
+      <div class="form-group">
+        <label>Algo que quieras decirle</label>
+        <textarea id="messageInput" placeholder="Opcional. Si no escribes nada, la carta lleva una frase sola."></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>Tono de la carta</label>
+        <select id="vibeSelect">
+          <option value="romantico">Romántico 🌹</option>
+          <option value="aventura">Aventura 🌿</option>
+          <option value="misterioso">Misterioso 🌙</option>
+          <option value="dulce">Tranquilo y hogareño 🍰</option>
+          <option value="elegante">Elegante ✨</option>
+        </select>
+      </div>
+
+      <div style="display:flex;gap:1rem;flex-wrap:wrap;margin-top:1rem;">
+        <button class="btn btn-secondary" onclick="previewLetter()">Ver carta</button>
+        <button class="btn btn-primary" id="sendBtn" onclick="sendInvitation()">Enviar 💌</button>
+      </div>
+    </div>
+
+    <!-- PREVIEW -->
+    <div class="letter-preview" id="letterPreview" style="display:none;margin-bottom:1.5rem;">
+      <div class="letter-stamp"><span>💌</span>Con amor</div>
+      <h3 id="previewTitle">Mi amor,</h3>
+      <div id="previewBody"></div>
+      <div class="letter-footer" id="previewFooter"></div>
+    </div>
+
+  </section>
+
+  <!-- ===== SECCIÓN: JUEGOS ===== -->
+  <section id="tab-juegos" class="section">
+
+    <div class="card">
+      <p class="card-title">Juegos para Dos</p>
+      <p style="text-align:center;color:var(--sepia);font-style:italic;margin-bottom:1.5rem;">Momentos que fortalecen el vínculo ✨</p>
+
+      <div class="games-grid">
+        <div class="game-card" onclick="openGame('vr')">
+          <span class="game-icon">🃏</span>
+          <h3>Verdad o Reto</h3>
+          <p>Preguntas íntimas y retos románticos para conocerse más</p>
+        </div>
+        <div class="game-card" onclick="openGame('ruleta')">
+          <span class="game-icon">🎡</span>
+          <h3>Ruleta de Planes</h3>
+          <p>Gira y descubre qué aventura les espera hoy</p>
+        </div>
+        <div class="game-card" onclick="openGame('memoria')">
+          <span class="game-icon">💞</span>
+          <h3>Memoria del Amor</h3>
+          <p>Encuentra las parejas de emojis románticos juntos</p>
+        </div>
+        <div class="game-card" onclick="openGame('planes')">
+          <span class="game-icon">✨</span>
+          <h3>Generador de Planes</h3>
+          <p>Elige una categoría y recibe una idea de cita perfecta</p>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ===== SECCIÓN: NOSOTROS ===== -->
+  <section id="tab-nosotros" class="section">
+
+    <div class="card">
+      <p class="card-title">Nuestra Historia</p>
+
+      <div class="couple-profile" id="coupleDisplay">
+        <div class="profile-card">
+          <div class="profile-avatar" id="avatarA">🧑</div>
+          <div class="profile-name" id="nameA">—</div>
+          <div class="profile-role">Quien invita hoy</div>
+        </div>
+        <div class="profile-card">
+          <div class="profile-avatar" id="avatarB">👩</div>
+          <div class="profile-name" id="nameB">—</div>
+          <div class="profile-role">El amor de su vida</div>
+        </div>
+      </div>
+
+      <div class="ornament-divider">✦ ♡ ✦</div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Nombre — Persona A</label>
+          <input type="text" id="nA" placeholder="Nombre…" />
+        </div>
+        <div class="form-group">
+          <label>Nombre — Persona B</label>
+          <input type="text" id="nB" placeholder="Nombre…" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Fecha en que comenzaron 🗓</label>
+        <input type="date" id="startDate" />
+      </div>
+
+      <div class="form-group">
+        <label>Una palabra que los describe ✍️</label>
+        <input type="text" id="coupleWord" placeholder="Ej: Inseparables, Aventureros…" />
+      </div>
+
+      <button class="btn btn-primary btn-full" onclick="saveCouple()">Guardar nuestra historia 💛</button>
+
+      <div class="love-meter" id="loveMeter" style="display:none;">
+        <h3>Días juntos</h3>
+        <p id="daysCount" style="font-family:'Sacramento',cursive;font-size:2.2rem;color:var(--rose);"></p>
+        <div class="hearts-row" id="heartsRow">♡ ♡ ♡ ♡ ♡</div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ===== SECCIÓN: HISTORIAL ===== -->
+  <section id="tab-historial" class="section">
+
+    <div class="card">
+      <p class="card-title">Citas Pasadas</p>
+      <div id="historialList">
+        <p class="history-empty">Aún no han registrado citas… <br>¡Envíen la primera invitación! 💌</p>
+      </div>
+      <div style="text-align:right;margin-top:1rem;">
+        <button class="btn btn-secondary" onclick="clearHistory()" style="font-size:.9rem;padding:.5rem 1.2rem;">Limpiar historial</button>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ===== SECCIÓN: CONFIG ===== -->
+  <section id="tab-config" class="section">
+
+    <div class="card">
+      <p class="card-title">Configuración de EmailJS</p>
+
+      <div class="config-hint">
+        <strong>¿Cómo configurarlo?</strong><br>
+        1. Crea una cuenta gratis en <a href="https://emailjs.com" target="_blank" style="color:var(--rose)">emailjs.com</a><br>
+        2. Crea un <strong>servicio</strong> de email (Gmail, Outlook…) y copia el <code>Service ID</code><br>
+        3. Crea una <strong>plantilla</strong> usando las variables del template de abajo y copia el <code>Template ID</code><br>
+        4. Copia tu <strong>Public Key</strong> desde Account → API Keys<br>
+        5. Pega los tres valores aquí y guarda ✨
+      </div>
+
+      <div class="form-group">
+        <label>Correo compartido de los dos 📮</label>
+        <input type="email" id="ejsEmail" placeholder="correo@ejemplo.com" />
+      </div>
+      <div class="form-group">
+        <label>Public Key (User ID)</label>
+        <input type="text" id="ejsPublicKey" placeholder="ej: AbCdEf1234…" />
+      </div>
+      <div class="form-group">
+        <label>Service ID</label>
+        <input type="text" id="ejsServiceId" placeholder="ej: service_xxxxxx" />
+      </div>
+      <div class="form-group">
+        <label>Template ID</label>
+        <input type="text" id="ejsTemplateId" placeholder="ej: template_xxxxxx" />
+      </div>
+
+      <button class="btn btn-primary btn-full" onclick="saveEmailConfig()">Guardar configuración 💾</button>
+
+      <div class="ornament-divider" style="margin:2rem 0 1rem;">— Variables del template —</div>
+
+      <div style="background:rgba(44,26,14,.06);padding:1.2rem;border-radius:4px;font-family:monospace;font-size:.85rem;color:var(--sepia);line-height:2;">
+        <strong>{{to_email}}</strong> — correo destino<br>
+        <strong>{{sender_name}}</strong> — nombre de quien invita<br>
+        <strong>{{receiver_name}}</strong> — nombre del amor<br>
+        <strong>{{date_formatted}}</strong> — fecha de la cita<br>
+        <strong>{{time_formatted}}</strong> — hora de la cita<br>
+        <strong>{{place}}</strong> — lugar o plan<br>
+        <strong>{{personal_message}}</strong> — mensaje personalizado<br>
+        <strong>{{vibe_emoji}}</strong> — emoji del ambiente<br>
+        <strong>{{letter_html}}</strong> — contenido completo en HTML (opcional)
+      </div>
+    </div>
+
+  </section>
+
+</div><!-- /app -->
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- ===== MODALES DE JUEGOS ===== -->
+
+<!-- Verdad o Reto -->
+<div class="modal-overlay" id="modal-vr">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('vr')">×</button>
+    <h2>Verdad o Reto 🃏</h2>
+    <div class="vr-type-selector">
+      <button class="vr-btn verdad sel" id="vrVerdad" onclick="setVrType('verdad')">Verdad</button>
+      <button class="vr-btn reto" id="vrReto" onclick="setVrType('reto')">Reto</button>
+    </div>
+    <div class="card-display" id="vrCard">
+      <p>Presiona "Siguiente" para obtener una pregunta o reto 😉</p>
+    </div>
+    <div style="text-align:center;margin-top:1.2rem;">
+      <button class="btn btn-primary" onclick="nextVR()">Siguiente ➡</button>
+    </div>
+  </div>
+</div>
+
+<!-- Ruleta -->
+<div class="modal-overlay" id="modal-ruleta">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('ruleta')">×</button>
+    <h2>Ruleta de Planes 🎡</h2>
+    <p style="text-align:center;color:var(--sepia);font-style:italic;margin-bottom:1rem;">Haz clic en la ruleta para girar</p>
+    <div class="wheel-container">
+      <canvas id="rouletteCanvas" width="260" height="260" onclick="spinWheel()"></canvas>
+    </div>
+    <div class="spin-result" id="spinResult">¡Gira la ruleta y descubre tu plan! 🌟</div>
+  </div>
+</div>
+
+<!-- Memoria -->
+<div class="modal-overlay" id="modal-memoria">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('memoria')">×</button>
+    <h2>Memoria del Amor 💞</h2>
+    <div class="memory-stats">
+      Intentos: <strong id="memAttempts">0</strong> &nbsp;|&nbsp; Parejas: <strong id="memPairs">0</strong>/8
+    </div>
+    <div class="memory-grid" id="memoryGrid"></div>
+    <div style="text-align:center;margin-top:1.2rem;">
+      <button class="btn btn-secondary" onclick="initMemory()">Nueva partida 🔄</button>
+    </div>
+  </div>
+</div>
+
+<!-- Generador de planes -->
+<div class="modal-overlay" id="modal-planes">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('planes')">×</button>
+    <h2>Generador de Planes ✨</h2>
+    <p style="text-align:center;color:var(--sepia);font-style:italic;margin-bottom:1rem;">Elige una categoría:</p>
+    <div class="plan-categories">
+      <div class="plan-cat sel" id="pc-romantico" onclick="setPlanCat('romantico')">🌹 Romántico</div>
+      <div class="plan-cat" id="pc-aventura" onclick="setPlanCat('aventura')">🌿 Aventura</div>
+      <div class="plan-cat" id="pc-hogareño" onclick="setPlanCat('hogareño')">🏠 En casa</div>
+      <div class="plan-cat" id="pc-cultural" onclick="setPlanCat('cultural')">🎭 Cultural</div>
+      <div class="plan-cat" id="pc-sorpresa" onclick="setPlanCat('sorpresa')">🎁 Sorpresa</div>
+    </div>
+    <div class="plan-result" id="planResult">Presiona el botón para tu plan perfecto 💫</div>
+    <div style="text-align:center;">
+      <button class="btn btn-primary" onclick="generatePlan()">Generar plan 🎲</button>
+    </div>
+  </div>
+</div>
+
+
+<script>
+/* ============================================================
+   NOMBRES AUTO
+============================================================ */
+function updateNames() {
+  const sel = document.getElementById('senderSelect').value;
+  document.getElementById('senderName').value  = sel;
+  document.getElementById('receiverName').value = sel === 'Elian' ? 'Yhoselin' : 'Elian';
+}
+
+/* ============================================================
+   CONFIGURACIÓN & ESTADO
+============================================================ */
+let emailConfig = JSON.parse(localStorage.getItem('ejsConfig') || '{}');
+let coupleData  = JSON.parse(localStorage.getItem('coupleData') || '{}');
+let dateHistory = JSON.parse(localStorage.getItem('dateHistory') || '[]');
+let vrType = 'verdad';
+let planCat = 'romantico';
+let wheelSpinning = false;
+
+// Inicializar EmailJS con Public Key guardada
+if (emailConfig.publicKey) {
+  emailjs.init(emailConfig.publicKey);
+}
+
+/* ============================================================
+   TABS
+============================================================ */
+function switchTab(name) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.currentTarget.classList.add('active');
+
+  if (name === 'nosotros') loadCouple();
+  if (name === 'historial') loadHistory();
+  if (name === 'config') loadEmailConfig();
+}
+
+/* ============================================================
+   CARTA / PREVIEW / ENVÍO
+============================================================ */
+const vibeData = {
+  romantico:  { emoji:'🌹', opening:'Quería decirte que', closing:'Tuyo/a' },
+  aventura:   { emoji:'🌿', opening:'Tengo un plan y necesito que estés,', closing:'Nos vemos' },
+  misterioso: { emoji:'🌙', opening:'No te digo más que esto:', closing:'Espérame' },
+  dulce:      { emoji:'🍰', opening:'Solo quiero estar contigo,', closing:'Con cariño' },
+  elegante:   { emoji:'✨', opening:'Te escribo porque quiero verte,', closing:'Te espero' },
+};
+
+const romanticPhrases = [
+  'quiero que esta noche sea solo nuestra.',
+  'hay algo que quiero darte y no cabe en palabras.',
+  'necesito verte y punto.',
+  'extraño estar contigo aunque estemos cerca.',
+  'tengo ganas de que sea ya.',
+];
+
+function buildLetterText(sName, rName, date, time, place, msg, vibe) {
+  const v = vibeData[vibe] || vibeData.romantico;
+  const phrase = msg.trim() || romanticPhrases[Math.floor(Math.random()*romanticPhrases.length)];
+  const dateStr = date ? new Date(date + 'T12:00').toLocaleDateString('es-ES',{weekday:'long',year:'numeric',month:'long',day:'numeric'}) : 'muy pronto';
+  const timeStr = time ? time : '';
+
+  return { v, phrase, dateStr, timeStr };
+}
+
+function previewLetter() {
+  const sName = document.getElementById('senderName').value || 'Yo';
+  const rName = document.getElementById('receiverName').value || 'Mi amor';
+  const date  = document.getElementById('dateInput').value;
+  const time  = document.getElementById('timeInput').value;
+  const place = document.getElementById('placeInput').value || 'un lugar especial';
+  const msg   = document.getElementById('messageInput').value;
+  const vibe  = document.getElementById('vibeSelect').value;
+
+  const { v, phrase, dateStr, timeStr } = buildLetterText(sName, rName, date, time, place, msg, vibe);
+
+  document.getElementById('previewTitle').textContent = rName + ',';
+  document.getElementById('previewBody').innerHTML = `
+    <p>${v.opening} ${phrase}</p>
+    <p>Deseo invitarte a una cita el <strong>${dateStr}</strong>${timeStr ? ' a las <strong>' + timeStr + '</strong>' : ''}.</p>
+    <p>Te espero en <em>${place}</em> ${v.emoji}.</p>
+    <p>Esta pequeña carta lleva todo mi cariño y la promesa de un momento inolvidable.</p>
+  `;
+  document.getElementById('previewFooter').textContent = v.closing + ', ' + sName;
+
+  const preview = document.getElementById('letterPreview');
+  preview.style.display = 'block';
+  preview.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+async function sendInvitation() {
+  const sName = document.getElementById('senderName').value.trim();
+  const rName = document.getElementById('receiverName').value.trim();
+  const email = emailConfig.sharedEmail || '';
+  const date  = document.getElementById('dateInput').value;
+  const time  = document.getElementById('timeInput').value;
+  const place = document.getElementById('placeInput').value.trim() || 'el lugar de siempre';
+  const msg   = document.getElementById('messageInput').value.trim();
+  const vibe  = document.getElementById('vibeSelect').value;
+
+  if (!date) {
+    showToast('Falta la fecha de la cita'); return;
+  }
+  if (!emailConfig.publicKey || !emailConfig.serviceId || !emailConfig.templateId) {
+    showToast('Primero configura EmailJS en ⚙️ Config'); return;
+  }
+  if (!email) {
+    showToast('Agrega el correo compartido en ⚙️ Config'); return;
+  }
+
+  const { v, phrase, dateStr, timeStr } = buildLetterText(sName, rName, date, time, place, msg, vibe);
+  const btn = document.getElementById('sendBtn');
+  btn.disabled = true; btn.textContent = 'Enviando… 💌';
+
+  const letterHtml = `
+    <div style="font-family:Georgia,serif;max-width:520px;margin:auto;background:#fdf8ee;padding:2rem;border:1px solid #c9a84c;border-radius:6px;">
+      <p style="text-align:center;font-size:2rem;margin:0 0 .5rem;">💌</p>
+      <h2 style="font-size:1.8rem;color:#c0485a;margin-bottom:1rem;">${rName},</h2>
+      <p style="line-height:1.8;">${v.opening} ${phrase}</p>
+      <p style="line-height:1.8;">Deseo invitarte a una cita el <strong>${dateStr}</strong>${timeStr ? ' a las <strong>' + timeStr + '</strong>' : ''}.</p>
+      <p style="line-height:1.8;">Te espero en <em>${place}</em> ${v.emoji}.</p>
+      <p style="line-height:1.8;">Esta pequeña carta lleva todo mi cariño y la promesa de un momento inolvidable.</p>
+      <p style="text-align:right;font-size:1.2rem;color:#8b6346;margin-top:1.5rem;">${v.closing},<br>${sName}</p>
+    </div>`;
+
+  const params = {
+    to_email:         email,
+    sender_name:      sName,
+    receiver_name:    rName,
+    date_formatted:   dateStr,
+    time_formatted:   timeStr,
+    place:            place,
+    personal_message: msg || phrase,
+    vibe_emoji:       v.emoji,
+    letter_html:      letterHtml,
+  };
+
+  try {
+    await emailjs.send(emailConfig.serviceId, emailConfig.templateId, params);
+    showToast('Carta enviada. Ya sabe que la esperas 💌');
+
+    // Guardar en historial
+    dateHistory.unshift({ sender: sName, receiver: rName, date: dateStr, place, vibe });
+    if (dateHistory.length > 20) dateHistory.pop();
+    localStorage.setItem('dateHistory', JSON.stringify(dateHistory));
+
+  } catch(err) {
+    console.error(err);
+    showToast('Hubo un error al enviar. Revisa la configuración de EmailJS 😔');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Enviar carta romántica 💌';
+  }
+}
+
+/* ============================================================
+   CONFIG EMAILJS
+============================================================ */
+function loadEmailConfig() {
+  document.getElementById('ejsEmail').value     = emailConfig.sharedEmail || '';
+  document.getElementById('ejsPublicKey').value  = emailConfig.publicKey  || '';
+  document.getElementById('ejsServiceId').value  = emailConfig.serviceId  || '';
+  document.getElementById('ejsTemplateId').value = emailConfig.templateId || '';
+}
+
+function saveEmailConfig() {
+  const em = document.getElementById('ejsEmail').value.trim();
+  const pk = document.getElementById('ejsPublicKey').value.trim();
+  const si = document.getElementById('ejsServiceId').value.trim();
+  const ti = document.getElementById('ejsTemplateId').value.trim();
+  if (!pk || !si || !ti || !em) { showToast('Completa todos los campos'); return; }
+  emailConfig = { sharedEmail: em, publicKey: pk, serviceId: si, templateId: ti };
+  localStorage.setItem('ejsConfig', JSON.stringify(emailConfig));
+  emailjs.init(pk);
+  showToast('Configuración guardada ✅');
+}
+
+/* ============================================================
+   NOSOTROS
+============================================================ */
+function loadCouple() {
+  if (!coupleData.nameA) {
+    coupleData = { nameA: 'Elian', nameB: 'Yhoselin', startDate: '', word: '' };
+  }
+  document.getElementById('nA').value = coupleData.nameA;
+  document.getElementById('nB').value = coupleData.nameB;
+  document.getElementById('startDate').value = coupleData.startDate || '';
+  document.getElementById('coupleWord').value = coupleData.word || '';
+  updateCoupleDisplay();
+}
+
+function saveCouple() {
+  coupleData = {
+    nameA: document.getElementById('nA').value.trim() || 'Persona A',
+    nameB: document.getElementById('nB').value.trim() || 'Persona B',
+    startDate: document.getElementById('startDate').value,
+    word: document.getElementById('coupleWord').value.trim(),
+  };
+  localStorage.setItem('coupleData', JSON.stringify(coupleData));
+  updateCoupleDisplay();
+  showToast('Historia guardada con amor 💛');
+}
+
+function updateCoupleDisplay() {
+  document.getElementById('nameA').textContent = coupleData.nameA || '—';
+  document.getElementById('nameB').textContent = coupleData.nameB || '—';
+  if (coupleData.startDate) {
+    const days = Math.floor((Date.now() - new Date(coupleData.startDate + 'T12:00'))/86400000);
+    const meter = document.getElementById('loveMeter');
+    meter.style.display = 'block';
+    document.getElementById('daysCount').textContent = days + ' días juntos 💕';
+    document.getElementById('heartsRow').textContent = '♥ '.repeat(Math.min(10, Math.floor(days/30)+1));
+  }
+}
+
+/* ============================================================
+   HISTORIAL
+============================================================ */
+function loadHistory() {
+  const list = document.getElementById('historialList');
+  if (!dateHistory.length) {
+    list.innerHTML = '<p class="history-empty">Aún no han registrado citas… <br>¡Envíen la primera invitación! 💌</p>';
+    return;
+  }
+  list.innerHTML = dateHistory.map(d => `
+    <div class="history-item">
+      <div class="hi-title">${d.sender} ➜ ${d.receiver} — ${d.place} ${vibeData[d.vibe]?.emoji||''}</div>
+      <div class="hi-date">${d.date}</div>
+    </div>`).join('');
+}
+
+function clearHistory() {
+  if (confirm('¿Borrar todo el historial?')) {
+    dateHistory = []; localStorage.removeItem('dateHistory');
+    loadHistory();
+  }
+}
+
+/* ============================================================
+   TOAST
+============================================================ */
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+/* ============================================================
+   MODALES
+============================================================ */
+function openGame(name) {
+  document.getElementById('modal-' + name).classList.add('open');
+  if (name === 'ruleta')  drawWheel();
+  if (name === 'memoria') initMemory();
+}
+function closeModal(name) {
+  document.getElementById('modal-' + name).classList.remove('open');
+}
+// Cerrar al click fuera
+document.querySelectorAll('.modal-overlay').forEach(o => {
+  o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); });
+});
+
+/* ============================================================
+   JUEGO 1: VERDAD O RETO
+============================================================ */
+const vrData = {
+  verdad: [
+    '¿Cuál es el momento más especial que recuerdas de nosotros?',
+    '¿Qué es lo primero que notaste de mí que te enamoró?',
+    '¿Qué sueño tuyo más secreto me quieres contar?',
+    '¿Cuál ha sido la cita más memorable para ti hasta ahora?',
+    '¿En qué momento supiste que me amabas de verdad?',
+    '¿Qué canción describe mejor nuestra relación?',
+    '¿Cuál es tu lugar favorito en el mundo y por qué desearías llevarnos ahí?',
+    '¿Qué cosa de mí te hace sonreír sin querer?',
+    '¿Si pudieras cambiar algo de nuestra primera cita, qué sería?',
+    '¿Qué es lo que más valoras de nuestra relación?',
+    '¿Cuál es tu recuerdo favorito de nosotros?',
+    '¿Qué te gustaría que hiciéramos que aún no hemos hecho juntos?',
+  ],
+  reto: [
+    'Dile 3 cosas que amas de su cuerpo mirándole a los ojos.',
+    'Canta en voz alta la canción que te recuerda a tu pareja.',
+    'Dale un abrazo de 30 segundos sin soltarte.',
+    'Escríbele un poema corto de 4 líneas ahora mismo.',
+    'Haz una imitación de cómo ríe tu pareja.',
+    'Dile en susurro lo que más te gusta de estar con ella/él.',
+    'Tómale una foto que capte algo que amas de ella/él.',
+    'Cuéntale tu sueño más tierno que involucra a los dos.',
+    'Prepárale su bebida o snack favorito ahora mismo.',
+    'Bailen juntos durante 1 minuto con la canción que elijan.',
+    'Descríbele cómo sería el día perfecto que querrías vivir junto a ella/él.',
+    'Cierra los ojos y descríbela/lo usando solo adjetivos bonitos.',
+  ],
+};
+let usedVR = {verdad: [], reto: []};
+
+function setVrType(type) {
+  vrType = type;
+  document.getElementById('vrVerdad').classList.toggle('sel', type==='verdad');
+  document.getElementById('vrReto').classList.toggle('sel', type==='reto');
+  document.getElementById('vrCard').innerHTML = '<p>Presiona "Siguiente" 😉</p>';
+}
+
+function nextVR() {
+  const pool = vrData[vrType];
+  if (usedVR[vrType].length >= pool.length) usedVR[vrType] = [];
+  let idx;
+  do { idx = Math.floor(Math.random()*pool.length); } while(usedVR[vrType].includes(idx));
+  usedVR[vrType].push(idx);
+  document.getElementById('vrCard').innerHTML = `<p>"${pool[idx]}"</p>`;
+}
+
+/* ============================================================
+   JUEGO 2: RULETA
+============================================================ */
+const wheelSegments = [
+  { label:'Cena íntima 🕯', color:'#c0485a' },
+  { label:'Paseo nocturno 🌙', color:'#8b6346' },
+  { label:'Película en casa 🎬', color:'#c9a84c' },
+  { label:'Baile en casa 💃', color:'#a0522d' },
+  { label:'Masajes 💆', color:'#c0485a' },
+  { label:'Cocinar juntos 🍝', color:'#8b6346' },
+  { label:'Stargazing ⭐', color:'#c9a84c' },
+  { label:'Carta de amor ✍️', color:'#a0522d' },
+];
+let wheelAngle = 0, wheelAnim = null;
+
+function drawWheel(extra = 0) {
+  const canvas = document.getElementById('rouletteCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const cx = 130, cy = 130, r = 118;
+  const seg = (2 * Math.PI) / wheelSegments.length;
+  ctx.clearRect(0,0,260,260);
+
+  wheelSegments.forEach((s, i) => {
+    const start = i * seg + extra;
+    ctx.beginPath();
+    ctx.moveTo(cx,cy);
+    ctx.arc(cx,cy,r, start, start+seg);
+    ctx.closePath();
+    ctx.fillStyle = s.color;
+    ctx.fill();
+    ctx.strokeStyle = '#fdf8ee'; ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate(cx,cy);
+    ctx.rotate(start + seg/2);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#fdf8ee';
+    ctx.font = 'bold 11px Lora,serif';
+    ctx.fillText(s.label, r-8, 4);
+    ctx.restore();
+  });
+
+  // Centro
+  ctx.beginPath();
+  ctx.arc(cx,cy,18,0,2*Math.PI);
+  ctx.fillStyle = '#fdf8ee'; ctx.fill();
+  ctx.strokeStyle = '#c9a84c'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = '#c0485a'; ctx.font = 'bold 16px serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('♡', cx, cy);
+
+  // Flecha
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - r - 8);
+  ctx.lineTo(cx - 8, cy - r + 14);
+  ctx.lineTo(cx + 8, cy - r + 14);
+  ctx.closePath();
+  ctx.fillStyle = '#2c1a0e'; ctx.fill();
+}
+
+function spinWheel() {
+  if (wheelSpinning) return;
+  wheelSpinning = true;
+  document.getElementById('spinResult').textContent = '¡Girando… 🌀';
+  const totalRot = (Math.PI*2) * (5 + Math.random()*5);
+  const duration = 4000;
+  const start = performance.now();
+  const from = wheelAngle;
+
+  function frame(now) {
+    const t = Math.min((now-start)/duration, 1);
+    const ease = 1 - Math.pow(1-t, 4);
+    wheelAngle = from + totalRot * ease;
+    drawWheel(wheelAngle);
+    if (t < 1) { requestAnimationFrame(frame); }
+    else {
+      wheelSpinning = false;
+      const seg = (2*Math.PI)/wheelSegments.length;
+      // La flecha apunta "arriba" (angle -PI/2 from canvas top)
+      const norm = (((-wheelAngle - Math.PI/2) % (2*Math.PI)) + 2*Math.PI) % (2*Math.PI);
+      const idx = Math.floor(norm / seg) % wheelSegments.length;
+      document.getElementById('spinResult').textContent = '✨ ' + wheelSegments[idx].label;
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ============================================================
+   JUEGO 3: MEMORIA
+============================================================ */
+const memEmojis = ['🌹','💋','💑','🌙','💌','✨','🎶','💎'];
+let memCards = [], memFlipped = [], memMatched = [], memAttempts = 0, memLock = false;
+
+function initMemory() {
+  const all = [...memEmojis,...memEmojis].sort(() => Math.random()-.5);
+  memCards = all; memFlipped = []; memMatched = []; memAttempts = 0; memLock = false;
+  document.getElementById('memAttempts').textContent = 0;
+  document.getElementById('memPairs').textContent = 0;
+  const grid = document.getElementById('memoryGrid');
+  grid.innerHTML = '';
+  all.forEach((e,i) => {
+    const card = document.createElement('div');
+    card.className = 'mem-card';
+    card.dataset.idx = i;
+    card.dataset.val = e;
+    card.textContent = e;
+    card.addEventListener('click', flipMemCard);
+    grid.appendChild(card);
+  });
+}
+
+function flipMemCard() {
+  if (memLock) return;
+  const idx = +this.dataset.idx;
+  if (memFlipped.includes(idx) || memMatched.includes(idx)) return;
+  this.classList.add('flipped');
+  memFlipped.push(idx);
+
+  if (memFlipped.length === 2) {
+    memLock = true; memAttempts++;
+    document.getElementById('memAttempts').textContent = memAttempts;
+    const [a,b] = memFlipped;
+    const cards = document.querySelectorAll('.mem-card');
+    if (cards[a].dataset.val === cards[b].dataset.val) {
+      memMatched.push(a,b);
+      cards[a].classList.add('matched'); cards[b].classList.add('matched');
+      document.getElementById('memPairs').textContent = memMatched.length/2;
+      memFlipped = []; memLock = false;
+      if (memMatched.length === 16) setTimeout(() => showToast('¡Ganaron juntos! 💕 '+memAttempts+' intentos'), 300);
+    } else {
+      setTimeout(() => {
+        cards[a].classList.remove('flipped'); cards[b].classList.remove('flipped');
+        memFlipped = []; memLock = false;
+      }, 900);
+    }
+  }
+}
+
+/* ============================================================
+   JUEGO 4: PLANES
+============================================================ */
+const planData = {
+  romantico: ['Cena a la luz de velas en casa con su canción favorita de fondo','Escribirse cartas de amor y leerlas juntos en voz alta','Una tarde de spa casero con masajes y música suave','Ver el atardecer desde un lugar especial con una copa de vino','Recrear su primera cita con los mismos detalles que recuerden'],
+  aventura: ['Explorar un barrio nuevo de la ciudad que nunca hayan visitado','Aprender juntos una danza nueva con tutoriales de YouTube','Cocinar una receta de un país que quieran visitar','Hacer una lista de 10 sueños que quieran cumplir juntos','Armar un picnic sorpresa en un parque o mirador cercano'],
+  hogareño: ['Maratón de su saga de películas favorita con snacks caseros','Construir un fuerte de almohadas y leer o ver algo ahí dentro','Noche de juegos de mesa con pequeños premios románticos','Hornear juntos y decorar con mensajes de amor','Ordenar un álbum de fotos digitales de sus mejores momentos'],
+  cultural: ['Visitar un museo o galería que ninguno haya visto aún','Asistir a un concierto o show en vivo, así sea pequeño','Leer el mismo libro y debatirlo en una pequeña "cita literaria"','Ver un documental de un tema que los dos quieran aprender','Ir a ver una obra de teatro local o presentación de danza'],
+  sorpresa: ['El que propone el plan organiza todo sin revelar el destino','Sortear 5 ideas escritas en papelitos y cumplir la que salga','Llevar los ojos vendados a un lugar especial que el otro elija','Reproducir un momento favorito del pasado que los dos recuerden','Preparar un regalo hecho a mano sin gastar dinero'],
+};
+
+function setPlanCat(cat) {
+  planCat = cat;
+  document.querySelectorAll('.plan-cat').forEach(c => c.classList.remove('sel'));
+  document.getElementById('pc-'+cat).classList.add('sel');
+}
+
+function generatePlan() {
+  const pool = planData[planCat];
+  const plan = pool[Math.floor(Math.random()*pool.length)];
+  document.getElementById('planResult').textContent = plan;
+}
+
+/* ============================================================
+   INIT
+============================================================ */
+loadCouple();
+drawWheel();
+</script>
+</body>
+</html>
